@@ -1,0 +1,19 @@
+# @package _global_
+# ChemBERTa SMILES encoder with a task-specific MLP readout.
+defaults:
+  - override /readout: mlp
+
+model:
+  name: chemberta
+  type: chemberta
+  checkpoint: DeepChem/ChemBERTa-77M-MLM
+  max_length: 512
+  freeze_encoder: false
+  encoder_lr: 1.0e-5
+  readout_lr: 1.0e-3
+
+train:
+  epochs: 20
+  batch_size: 16
+  weight_decay: 1.0e-4
+  grad_clip: 1.0

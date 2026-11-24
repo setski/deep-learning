@@ -9,6 +9,7 @@ The data comes from the [OpenADMET CYP Inhibition Blind Challenge](https://huggi
 The repo gives you a simple, working fine-tuning setup to build on:
 
 - **Atom-JEPA**: code for loading the pretrained Atom-JEPA model and fine-tuning it with a simple readout head.
+- **ChemBERTa**: a pretrained SMILES language model fine-tuned with a task-specific readout.
 - **Four baselines** to compare against: an MLP on Morgan fingerprints, on RDKit descriptors, and on both, plus LightGBM on both.
 - **A simple fine-tuning protocol**: fixed train/validation/test splits, one training loop for all models, and the challenge metrics.
 
@@ -23,6 +24,7 @@ Along the way you can submit your test predictions to the [project leaderboard](
 | `prepare_data.py` | Downloads the two datasets, generates 3D conformers and splits each into 70/15/15 train/val/test |
 | `finetune.py` | Trains one model, picks the best epoch on validation, then evaluates on test |
 | `models/atom_jepa.py` | Atom-JEPA encoder + readout head |
+| `models/chemberta.py` | ChemBERTa SMILES encoder + readout head |
 | `models/baselines.py` | Morgan / RDKit features + readout head |
 | `models/gbm.py` | LightGBM on Morgan + RDKit features |
 | `models/readouts.py` | Readout heads (linear, MLP). **Add your own here** |
@@ -57,7 +59,7 @@ bsub -env "MODEL=morgan_mlp, TASK=classification" < finetune.sh
 bsub -env "MODEL=atom_jepa, OVERRIDES=readout=linear train.epochs=10" < finetune.sh
 ```
 
-`MODEL` is `atom_jepa`, `morgan_mlp`, `rdkit_mlp`, `morgan_rdkit_mlp` or `morgan_rdkit_lgbm`. `TASK` is `regression` or `classification`. `OVERRIDES` takes any Hydra settings, separated by spaces. Check jobs with `bjobs`.
+`MODEL` is `atom_jepa`, `chemberta`, `morgan_mlp`, `rdkit_mlp`, `morgan_rdkit_mlp` or `morgan_rdkit_lgbm`. `TASK` is `regression` or `classification`. `OVERRIDES` takes any Hydra settings, separated by spaces. Check jobs with `bjobs`.
 
 ## Tasks and results
 
@@ -91,12 +93,13 @@ The original challenge ends before this project starts, so we run our own leader
 | `model=` | Input | Default readout |
 |---|---|---|
 | `atom_jepa` | 3D conformer → pretrained Atom-JEPA encoder (fine-tuned) | `mlp` |
+| `chemberta` | SMILES → pretrained ChemBERTa encoder (fine-tuned) | `mlp` |
 | `morgan_mlp` | Morgan count fingerprint | `mlp` |
 | `rdkit_mlp` | 200 normalized RDKit descriptors | `mlp` |
 | `morgan_rdkit_mlp` | Both, concatenated | `mlp` |
 | `morgan_rdkit_lgbm` | Both, concatenated | none (LightGBM) |
 
-The MLP baselines follow those in the [Atom-JEPA repository](https://github.com/khelverskovp/atom-jepa). Any readout works with any neural model, e.g. `model=atom_jepa readout=linear`. `morgan_rdkit_lgbm` is a gradient-boosted tree baseline outside the epoch loop: one LightGBM model per enzyme, with early stopping on validation.
+ChemBERTa uses the `DeepChem/ChemBERTa-77M-MLM` checkpoint and masked-mean-pools its contextual SMILES token representations before the readout. Unlike Atom-JEPA, it consumes SMILES strings rather than 3D conformers. The MLP baselines follow those in the [Atom-JEPA repository](https://github.com/khelverskovp/atom-jepa). Any readout works with any neural model, e.g. `model=atom_jepa readout=linear`. `morgan_rdkit_lgbm` is a gradient-boosted tree baseline outside the epoch loop: one LightGBM model per enzyme, with early stopping on validation.
 
 > **Extending the code is the core of the project.** Below is how to add your own readout head and your own model.
 
